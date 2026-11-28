@@ -19,17 +19,26 @@ the metrics of the systems it reads from, down to zero and back up.
 The extension lives in the cluster sidebar under **KEDA**: **Scaled Objects**,
 **Scaled Jobs**, **Trigger Authentications**, **Cluster Trigger
 Authentications**, **Cloud Event Sources** and **Cluster Cloud Event Sources**,
-with the columns of `kubectl get`. Each kind has a details
-panel with its triggers and its authentication parameters, and the menu of a
-ScaledObject or a ScaledJob pauses or resumes its autoscaling.
+with the columns of `kubectl get`. Each kind has a details panel, next to the
+printer columns, the conditions and the events that Freelens shows for any
+custom resource: for a ScaledObject or a ScaledJob, its triggers, with the
+current value of each trigger of a ScaledObject, and the objects it ties
+together, with their state; for an authentication, where each parameter comes
+from; for an event source, where its events go and which types it sends. The
+menu of a ScaledObject or a ScaledJob pauses or resumes its autoscaling, and
+for a ScaledObject it asks for the replicas to keep.
 
 [Video Demo](https://github.com/user-attachments/assets/42545139-f432-4023-886c-cfa76d9db695)
 
 ![The Scaled Objects of a cluster, with their scale target, replica range, triggers and status, dark theme](assets/screenshots/scaled-objects.png)
 
-![The menu of a ScaledObject, with Pause Autoscaling and Scale to Zero next to the items of Freelens, dark theme](assets/screenshots/scaled-object-menu.png)
+![The menu of a ScaledObject, with Pause Autoscaling next to the items of Freelens, dark theme](assets/screenshots/scaled-object-menu.png)
+
+![The details of a ScaledObject: its triggers, one with its current value, and the workload and the HorizontalPodAutoscaler it ties together, with their replicas, dark theme](assets/screenshots/scaled-object-details.png)
 
 ![The details of a TriggerAuthentication: each parameter with where its value comes from, and the objects that use it, dark theme](assets/screenshots/trigger-authentication-details.png)
+
+![The Cloud Event Sources of a cluster and the details of one: where its events go and which event types it sends, dark theme](assets/screenshots/cloud-event-sources.png)
 
 ## Authors
 
