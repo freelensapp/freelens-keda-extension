@@ -49,9 +49,9 @@ for a ScaledObject it asks for the replicas to keep.
 
 ## Requirements
 
-- Freelens 2.0.0 or a later 2.x (extension API v2). Freelens 1.x needs a 1.x
-  version of the extension, `freelens-keda-extension` 1.0.3, which is no
-  longer maintained.
+- Freelens 2.1.0 or a later 2.x (extension API v2). Freelens 2.0 needs version
+  2.0.2 of the extension, and Freelens 1.x a 1.x version,
+  `freelens-keda-extension` 1.0.3, which is no longer maintained.
 - KEDA 2.x, which serves `keda.sh/v1alpha1` and `eventing.keda.sh/v1alpha1`.
   The extension follows KEDA 2.21.
 
