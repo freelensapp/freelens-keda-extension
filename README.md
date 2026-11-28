@@ -28,7 +28,7 @@ from; for an event source, where its events go and which types it sends. The
 menu of a ScaledObject or a ScaledJob pauses or resumes its autoscaling, and
 for a ScaledObject it asks for the replicas to keep.
 
-[Video Demo](https://github.com/user-attachments/assets/42545139-f432-4023-886c-cfa76d9db695)
+[Video Demo](https://github.com/user-attachments/assets/b3992002-192a-4908-91be-5ce3b059f5ee)
 
 ![The Scaled Objects of a cluster, with their scale target, replica range, triggers and status, dark theme](assets/screenshots/scaled-objects.png)
 
