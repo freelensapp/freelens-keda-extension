@@ -11,11 +11,15 @@ page and a details panel for the four kinds of `keda.sh/v1alpha1` (KEDA 2.x),
 ScaledObject, ScaledJob, TriggerAuthentication and
 ClusterTriggerAuthentication, and for the two of `eventing.keda.sh/v1alpha1`,
 CloudEventSource and ClusterCloudEventSource, under a KEDA group in the
-sidebar. The panels of
-ScaledObject and ScaledJob show their triggers and scaling events, those of
-the two authentication kinds every parameter and where it comes from, and
-ScaledObject and ScaledJob get the Pause Autoscaling and Resume Autoscaling
-menu items; pausing a ScaledObject asks for the replicas to keep.
+sidebar. The panels show what Freelens does not show already: those of
+ScaledObject and ScaledJob their triggers, with the current value of each
+trigger of a ScaledObject, and the objects they tie together; those of the
+two authentication kinds every parameter and where it comes from; those of
+the two event source kinds where the events go and which types they send.
+Freelens lists the events of an object at the end of the drawer, so the
+panels leave them out. ScaledObject and ScaledJob get the Pause Autoscaling
+and Resume Autoscaling menu items; pausing a ScaledObject asks for the
+replicas to keep.
 
 - **Language**: TypeScript 7.x
 - **Runtime**: Freelens >= 2.0.0 (extension API v2, `engines.freelens: ^2.0.0`).
@@ -100,7 +104,7 @@ src/
   renderer/api/related-objects.ts    # What a ScaledObject or a ScaledJob ties together, with the state of each
   renderer/api/<kind>/<kind>-<version>.ts # Model and KubeApi of a kind, with its tests
   renderer/pages/                    # One list page per kind, the two authentication kinds in one file, the two event source kinds in another, and their CSS module
-  renderer/details/                  # One panel per kind, one for both authentication kinds, Triggers, RelatedObjects
+  renderer/details/                  # One panel per kind, one for both authentication kinds, one for both event source kinds, Triggers, RelatedObjects, useTriggerValues
   renderer/menus/                    # PauseMenuItem: Pause and Resume, for ScaledObject and ScaledJob
   renderer/components/               # createAvailableVersionPage, ErrorBoundary and its wrappers, ErrorPage
   renderer/icons/                    # The SVG icon, imported with ?raw, and its component
