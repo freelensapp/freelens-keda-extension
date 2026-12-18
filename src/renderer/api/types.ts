@@ -74,11 +74,7 @@ export interface HealthStatus {
 }
 
 export type FallbackBehavior =
-  | "static"
-  | "currentReplicas"
-  | "currentReplicasIfHigher"
-  | "currentReplicasIfLower"
-  | "scalingModifiers";
+  "static" | "currentReplicas" | "currentReplicasIfHigher" | "currentReplicasIfLower" | "scalingModifiers";
 
 export interface Fallback {
   failureThreshold: number;
