@@ -22,7 +22,7 @@ and Resume Autoscaling menu items; pausing a ScaledObject asks for the
 replicas to keep.
 
 - **Language**: TypeScript 7.x
-- **Runtime**: Freelens >= 2.1.0 (extension API v2, `engines.freelens: ^2.1.0`).
+- **Runtime**: Freelens >= 2.2.0 (extension API v2, `engines.freelens: ^2.2.0`).
   The host provides React 19, mobx 7 and mobx-react 10 at runtime.
 - **Toolchain**: Node.js 24, pnpm 12, yq 4 and cosign 3 (`mise.toml` with
   `mise.lock`; Node also in `.nvmrc`, pnpm also in `packageManager`)
