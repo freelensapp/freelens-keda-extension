@@ -29,6 +29,7 @@ import {
   openKindCluster,
   openListPage,
   openRowMenu,
+  printerColumns,
   relatedObjectRow,
   setUpCluster,
   tearDownCluster,
@@ -52,6 +53,11 @@ interface KindView {
   pageId: string;
   /** An item that the extension's details panel shows for the test object. */
   detailsItem: string;
+  /**
+   * The printer columns the host shows for the test object: those the extension does not hide. No controller runs, so
+   * a condition has no status, and the badge the extension renders for it reads `-`, where the host's own text is empty.
+   */
+  columns: Record<string, string>;
   /** The extension's items in the row menu of the test object, which is not paused. */
   menuItems: string[];
   /** The kubectl resource of the kind, to read the test object back. */
@@ -65,6 +71,7 @@ const kindViews: KindView[] = [
     apiVersion: kedaApiVersion,
     pageId: "scaled-objects",
     detailsItem: "Polling Interval",
+    columns: { Min: "", Max: "", Ready: "-", Active: "-", Fallback: "-", Paused: "-" },
     menuItems: ["Pause Autoscaling"],
     resource: "scaledobject",
     namespaced: true,
@@ -74,6 +81,7 @@ const kindViews: KindView[] = [
     apiVersion: kedaApiVersion,
     pageId: "scaled-jobs",
     detailsItem: "Job Containers",
+    columns: { Min: "", Max: "", Ready: "-", Active: "-", Paused: "-" },
     menuItems: ["Pause Autoscaling"],
     resource: "scaledjob",
     namespaced: true,
@@ -83,6 +91,7 @@ const kindViews: KindView[] = [
     apiVersion: kedaApiVersion,
     pageId: "trigger-authentications",
     detailsItem: "Parameters",
+    columns: {},
     menuItems: [],
     resource: "triggerauthentication",
     namespaced: true,
@@ -92,6 +101,7 @@ const kindViews: KindView[] = [
     apiVersion: kedaApiVersion,
     pageId: "cluster-trigger-authentications",
     detailsItem: "Parameters",
+    columns: {},
     menuItems: [],
     resource: "clustertriggerauthentication",
     namespaced: false,
@@ -101,6 +111,7 @@ const kindViews: KindView[] = [
     apiVersion: eventingApiVersion,
     pageId: "cloud-event-sources",
     detailsItem: "Destination",
+    columns: { Active: "-" },
     menuItems: [],
     resource: "cloudeventsource",
     namespaced: true,
@@ -110,6 +121,7 @@ const kindViews: KindView[] = [
     apiVersion: eventingApiVersion,
     pageId: "cluster-cloud-event-sources",
     detailsItem: "Destination",
+    columns: { Active: "-" },
     menuItems: [],
     resource: "clustercloudeventsource",
     namespaced: false,
@@ -163,12 +175,17 @@ describe.skipIf(!(await appReady({ cluster: true })))(`KEDA views with KEDA ${ke
     await openListPage(frame, pageId);
   });
 
-  it.each(kindViews)("shows the details of the $kind test object", async ({ apiVersion, pageId, detailsItem }) => {
-    const row = await openListPage(frame, pageId);
+  it.each(kindViews)(
+    "shows the details of the $kind test object",
+    async ({ apiVersion, pageId, detailsItem, columns }) => {
+      const row = await openListPage(frame, pageId);
 
-    await openDetails(frame, row, detailsItem);
-    await expectDetailsApiVersion(frame, apiVersion);
-  });
+      await openDetails(frame, row, detailsItem);
+      await expectDetailsApiVersion(frame, apiVersion);
+      // A name that the CRD does not have hides nothing, and the host does not say so.
+      expect(await printerColumns(frame)).toEqual(columns);
+    },
+  );
 
   it.each(kindViews)("shows the extension's menu items for the $kind test object", async ({ pageId, menuItems }) => {
     const row = await openListPage(frame, pageId);
@@ -228,7 +245,7 @@ describe.skipIf(!(await appReady({ cluster: true })))(`KEDA views with KEDA ${ke
   it("shows what the ScaledObject ties together, with a mark on the Deployment that does not exist", async () => {
     const row = await openListPage(frame, "scaled-objects");
 
-    await openDetails(frame, row, "Triggers");
+    await openDetails(frame, row, "Trigger Details");
 
     const target = relatedObjectRow(frame, "Scale Target").locator("td");
 

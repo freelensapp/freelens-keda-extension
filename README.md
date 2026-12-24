@@ -199,7 +199,8 @@ authentication, which `kubectl get` shows with `-o wide` only.
 
 Each kind has a details panel in the drawer, next to what Freelens shows for
 any custom resource: the printer columns of its CRD, its conditions and its
-events.
+events. A printer column whose value the panel shows is left out, and the
+status of a condition, such as Ready or Active, is a badge.
 
 - **ScaledObject**: the polling interval, the cooldown period, the idle replica count, the initial cooldown period, the
   `advanced` options (restore to original, scaling modifiers), the fallback replicas and
@@ -234,11 +235,11 @@ events.
 - **TriggerAuthentication** and **ClusterTriggerAuthentication**: every
   parameter the scalers get, with where its value comes from (a Secret, a
   ConfigMap, an environment variable, HashiCorp Vault, Azure Key Vault, GCP
-  Secret Manager, AWS Secrets Manager or a service account token), the settings
-  of pod identity beyond its provider, Vault, the cloud secret managers, OAuth2 and Azure service
-  principals, and, for a TriggerAuthentication, links to the Secrets,
-  ConfigMaps and service accounts it names and to the ScaledObjects and
-  ScaledJobs that use it.
+  Secret Manager, AWS Secrets Manager or a service account token), the provider
+  and the settings of pod identity, the file path, the settings of Vault, the
+  cloud secret managers, OAuth2 and Azure service principals, and the
+  ScaledObjects and ScaledJobs that use it. For a TriggerAuthentication, those
+  and the Secrets, ConfigMaps and service accounts it names are links.
 - **CloudEventSource** and **ClusterCloudEventSource**: the destination of the
   events, an HTTP endpoint or an Azure Event Grid topic, a link to the
   authentication of the destination, the cluster name the events carry, and

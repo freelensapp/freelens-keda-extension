@@ -24,8 +24,8 @@ export interface TriggersProps {
  * metadata and the authentication it refers to. A table, and not drawer items
  * nested in the item, because every level of drawer items splits the width
  * of the drawer again: on the third one the keys and the values wrapped letter
- * by letter. The item is not named Triggers: the host shows the printer
- * column of that name, the types alone, in the same drawer.
+ * by letter. It stands in for the printer columns Triggers and
+ * Authentications, which `customResourceColumns` hides.
  */
 export function Triggers({ object, triggers, values }: TriggersProps) {
   return (

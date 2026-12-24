@@ -901,6 +901,19 @@ export function detailsItemValue(frame: Frame, itemName: string): Locator {
 }
 
 /**
+ * The printer columns the host shows in the open details drawer, above the
+ * extension's panel, by the title the host gives them (`ScaleTargetKind` is
+ * "Scale Target Kind"), with their text.
+ */
+export async function printerColumns(frame: Frame): Promise<Record<string, string>> {
+  const items = detailsDrawer(frame).locator(".CustomResourceDetails > .DrawerItem:not(.conditions)");
+  const names = await items.locator("> .name").allTextContents();
+  const values = await items.locator("> .value").allTextContents();
+
+  return Object.fromEntries(names.map((name, index) => [name, values[index]]));
+}
+
+/**
  * The value of a field of a trigger in the open details drawer: the cell of
  * its row in the table of the extension's Trigger Details item.
  */

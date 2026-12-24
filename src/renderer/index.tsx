@@ -11,6 +11,7 @@ import { ScaledJob } from "./api/scaledjob/scaledjob-v1alpha1";
 import { ScaledObject } from "./api/scaledobject/scaledobject-v1alpha1";
 import { TriggerAuthentication } from "./api/triggerauthentication/triggerauthentication-v1alpha1";
 import { createAvailableVersionPage } from "./components/available-version";
+import { customResourceColumns } from "./custom-resource-columns";
 import { CloudEventSourceDetails } from "./details/cloud-event-source-details";
 import { ScaledJobDetails } from "./details/scaled-job-details";
 import { ScaledObjectDetails } from "./details/scaled-object-details";
@@ -157,6 +158,8 @@ export default class KedaRenderer extends Renderer.LensExtension {
     CloudEventSource,
     ClusterCloudEventSource,
   ];
+
+  customResourceColumns = customResourceColumns;
 
   // The helpers take `kind` and `apiVersions` from the model class and type the props of the panel and the item from
   // it, so a panel or an item written for another kind fails the type check. TriggerAuthenticationDetails takes the

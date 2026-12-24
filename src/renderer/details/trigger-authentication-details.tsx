@@ -18,16 +18,13 @@ const {
 
 export type TriggerAuthenticationDetailsProps = Renderer.Component.KubeObjectDetailsProps<AnyTriggerAuthentication>;
 
-/** The details that are set: `role ARN: arn:..., identity owner: workload`. */
-const settings = (details: Record<string, string | undefined>): string =>
-  Object.entries(details)
+/** A value followed by the details that are set: `https://vault:8200 (mount: kv, role: keda)`. */
+function describe(value: string | undefined, details: Record<string, string | undefined>): string {
+  const set = Object.entries(details)
     .filter(([, detail]) => detail)
     .map(([name, detail]) => `${name}: ${detail}`)
     .join(", ");
 
-/** A value followed by the details that are set: `https://vault:8200 (mount: kv, role: keda)`. */
-function describe(value: string | undefined, details: Record<string, string | undefined>): string {
-  const set = settings(details);
   return set ? `${value ?? ""} (${set})` : (value ?? "");
 }
 
@@ -38,11 +35,8 @@ const secretKey = (ref: ValueFromSecret | undefined) =>
  * The details of a TriggerAuthentication or a ClusterTriggerAuthentication
  * that the host does not show already, for both kinds, which share their spec:
  * every parameter with where its value comes from, the settings of each
- * source, and, for a TriggerAuthentication, the objects that use it, as links.
- * The host shows the printer columns of the CRD (pod identity provider, Secret
- * and variable names, Vault address, the file path of a
- * ClusterTriggerAuthentication, and the names of the objects that use it), so
- * the panel leaves out the provider and that file path.
+ * source, and the objects that use it. It has the value of every printer column
+ * of the two CRDs, which `customResourceColumns` hides.
  */
 export const TriggerAuthenticationDetails = observer(({ object }: TriggerAuthenticationDetailsProps) => {
   const { spec } = object;
@@ -52,18 +46,11 @@ export const TriggerAuthenticationDetails = observer(({ object }: TriggerAuthent
   // namespace of the KEDA operator, which the object does not say, and the objects that use it may be in any
   // namespace, so those stay text.
   const namespaced = object.kind === "TriggerAuthentication";
-  const link = (kind: string, apiVersion: string, name: string) =>
-    namespaced ? <LinkToObject object={object} objectRef={{ kind, apiVersion, name }} /> : name;
+  const link = (kind: string, apiVersion: string, name: string, content = name) =>
+    namespaced ? <LinkToObject object={object} objectRef={{ kind, apiVersion, name }} content={content} /> : content;
 
   const { podIdentity, hashiCorpVault, azureKeyVault, gcpSecretManager, awsSecretManager, oauth2 } = spec;
   const servicePrincipal = spec.azureServicePrincipal;
-  const podIdentitySettings = settings({
-    "identity ID": podIdentity?.identityId,
-    "tenant ID": podIdentity?.identityTenantId,
-    "role ARN": podIdentity?.roleArn,
-    "external ID": podIdentity?.externalID,
-    "identity owner": podIdentity?.identityOwner,
-  });
   const usedBy = [
     ...getScaledObjectNames(object).map((name) => ({ kind: "ScaledObject", name })),
     ...getScaledJobNames(object).map((name) => ({ kind: "ScaledJob", name })),
@@ -95,10 +82,16 @@ export const TriggerAuthenticationDetails = observer(({ object }: TriggerAuthent
           </tbody>
         </table>
       </DrawerItem>
-      <DrawerItem name="Pod Identity Settings" hidden={!podIdentitySettings}>
-        {podIdentitySettings}
+      <DrawerItem name="Pod Identity" hidden={!podIdentity}>
+        {describe(podIdentity?.provider, {
+          "identity ID": podIdentity?.identityId,
+          "tenant ID": podIdentity?.identityTenantId,
+          "role ARN": podIdentity?.roleArn,
+          "external ID": podIdentity?.externalID,
+          "identity owner": podIdentity?.identityOwner,
+        })}
       </DrawerItem>
-      <DrawerItem name="File Path" hidden={!namespaced || !spec.filePath}>
+      <DrawerItem name="File Path" hidden={!spec.filePath}>
         {spec.filePath}
       </DrawerItem>
       <DrawerItem name="HashiCorp Vault" hidden={!hashiCorpVault}>
@@ -143,15 +136,11 @@ export const TriggerAuthenticationDetails = observer(({ object }: TriggerAuthent
           cloud: servicePrincipal?.cloud,
         })}
       </DrawerItem>
-      <DrawerItem name="Used By" hidden={!namespaced || usedBy.length === 0}>
+      <DrawerItem name="Used By" hidden={usedBy.length === 0}>
         {usedBy.map(({ kind, name }, index) => (
           <span key={`${kind}/${name}`}>
             {index > 0 && ", "}
-            <LinkToObject
-              object={object}
-              objectRef={{ kind, apiVersion: "keda.sh/v1alpha1", name }}
-              content={`${kind}/${name}`}
-            />
+            {link(kind, "keda.sh/v1alpha1", name, `${kind}/${name}`)}
           </span>
         ))}
       </DrawerItem>

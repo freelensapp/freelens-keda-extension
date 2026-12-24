@@ -61,6 +61,11 @@ function Badge({
   return React.createElement("span", { className, title: tooltip }, label, children);
 }
 
+// The texts of the host's.
+function BadgeBoolean({ value }: { value?: boolean }) {
+  return React.createElement("span", null, value === undefined ? "-" : value ? "True" : "False");
+}
+
 function Icon({ material, title, interactive }: { material?: string; title?: string; interactive?: boolean }) {
   return React.createElement("span", { title, "data-interactive": interactive }, material ?? "");
 }
@@ -110,6 +115,7 @@ export const Renderer = {
   Catalog: { getActiveCluster: (): unknown => undefined },
   Component: {
     Badge,
+    BadgeBoolean,
     ConfirmDialog,
     DrawerItem,
     DrawerTitle,
@@ -120,6 +126,11 @@ export const Renderer = {
   },
   K8sApi: {
     LensExtensionKubeObject,
+    // As the host's, for a model class: the kind and the versions come from it.
+    columnsFor: (
+      { kind, crd }: { kind: string; crd: { apiVersions: string[] } },
+      { columns }: { columns: Record<string, unknown> },
+    ) => ({ kind, apiVersions: crd.apiVersions, columns }),
     KubeApi: class KubeApi {},
     KubeObjectStore: class KubeObjectStore {},
     // Serves nothing; a test that needs a response spies on `get` of the prototype. `forCluster` gives the same

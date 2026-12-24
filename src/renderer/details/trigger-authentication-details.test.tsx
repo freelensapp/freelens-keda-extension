@@ -23,7 +23,7 @@ const namespaced = (spec: TriggerAuthenticationSpec, status?: TriggerAuthenticat
     status,
   });
 
-const cluster = (spec: TriggerAuthenticationSpec) =>
+const cluster = (spec: TriggerAuthenticationSpec, status?: TriggerAuthenticationStatus) =>
   new ClusterTriggerAuthentication({
     apiVersion: "keda.sh/v1alpha1",
     kind: "ClusterTriggerAuthentication",
@@ -32,34 +32,60 @@ const cluster = (spec: TriggerAuthenticationSpec) =>
       selfLink: "/apis/keda.sh/v1alpha1/clustertriggerauthentications/example-auth",
     },
     spec,
+    status,
   });
 
-// The host shows the printer columns of the CRD in the same drawer; the panel does not repeat them.
+const item = (name: string) => screen.getByText(name).parentElement?.textContent;
+
+// `customResourceColumns` hides the printer columns of both CRDs, so the panel has the value of each of them.
 describe("TriggerAuthenticationDetails", () => {
-  it("leaves out a pod identity that is its provider alone, which is the PodIdentity column", () => {
-    const { container } = render(
-      <TriggerAuthenticationDetails object={cluster({ podIdentity: { provider: "azure-workload" } })} />,
-    );
+  it("shows a pod identity that is its provider alone", () => {
+    render(<TriggerAuthenticationDetails object={cluster({ podIdentity: { provider: "azure-workload" } })} />);
 
-    expect(container.textContent).toBe("");
+    expect(item("Pod Identity")).toBe("Pod Identityazure-workload");
   });
 
-  it("shows the settings of a pod identity without its provider", () => {
+  it("shows the settings of a pod identity next to its provider", () => {
     render(
       <TriggerAuthenticationDetails
         object={cluster({ podIdentity: { provider: "aws", roleArn: "arn:aws:iam::1:role/keda" } })}
       />,
     );
 
-    expect(screen.getByText("Pod Identity Settings").parentElement?.textContent).toBe(
-      "Pod Identity Settingsrole ARN: arn:aws:iam::1:role/keda",
-    );
+    expect(item("Pod Identity")).toBe("Pod Identityaws (role ARN: arn:aws:iam::1:role/keda)");
   });
 
-  it("leaves out the file path of a ClusterTriggerAuthentication, which is the FilePath column", () => {
-    const { container } = render(<TriggerAuthenticationDetails object={cluster({ filePath: "/mnt/creds" })} />);
+  it("shows the file path of a ClusterTriggerAuthentication", () => {
+    render(<TriggerAuthenticationDetails object={cluster({ filePath: "/mnt/creds" })} />);
 
-    expect(container.textContent).toBe("");
+    expect(item("File Path")).toBe("File Path/mnt/creds");
+  });
+
+  it("shows the names of the Secrets and the variables, and the address of the Vault", () => {
+    const { container } = render(
+      <TriggerAuthenticationDetails
+        object={cluster({
+          secretTargetRef: [{ parameter: "password", name: "db-secret", key: "password" }],
+          env: [{ parameter: "host", name: "DB_HOST" }],
+          hashiCorpVault: { address: "https://vault:8200", authentication: "token", secrets: [] },
+        })}
+      />,
+    );
+
+    expect([...container.querySelectorAll("td:nth-child(3)")].map((cell) => cell.textContent)).toEqual([
+      "db-secret",
+      "DB_HOST",
+    ]);
+    expect(item("HashiCorp Vault")).toBe("HashiCorp Vaulthttps://vault:8200 (authentication: token)");
+  });
+
+  it("names the objects that use a ClusterTriggerAuthentication, whose namespace is not known, without a link", () => {
+    const { container } = render(
+      <TriggerAuthenticationDetails object={cluster({}, { scaledobjects: "orders", scaledjobs: "report" })} />,
+    );
+
+    expect(item("Used By")).toBe("Used ByScaledObject/orders, ScaledJob/report");
+    expect(container.querySelectorAll("a")).toHaveLength(0);
   });
 
   it("links the ScaledObjects and ScaledJobs that use a TriggerAuthentication in one item", () => {

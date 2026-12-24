@@ -114,6 +114,7 @@ pnpm clean:all            # Clean everything (dist, dts, node_modules, tgz)
 src/
   main/index.ts                      # Main entry (Main.LensExtension), stateless
   renderer/index.tsx                 # Renderer entry: pages, sidebar group, details panels, menu items, customResources
+  renderer/custom-resource-columns.tsx # The printer columns the host hides, or shows as a badge, for each kind
   renderer/api/types.ts              # KEDA spec and status types
   renderer/api/status-helpers.ts     # Conditions, status lists and the pause annotation, for ScaledObject and ScaledJob
   renderer/api/trigger-authentication.ts # The logic of both trigger authentication kinds, and their parameters
@@ -311,7 +312,9 @@ kedacore/keda, v2.21.0 today), not from memory:
    workload, such as Pause Autoscaling, asks first with
    `Renderer.Component.ConfirmDialog.open`, as the host does before deleting an
    object.
-6. **`customResources`**: the model class of every version that has a page.
+6. **`customResources`**: the model class of every version that has a page, and
+   an entry of `customResourceColumns` with the printer columns that the panel
+   repeats and the conditions, together with the columns of the CRD in its test.
 7. **Tests** for the static helpers, next to the model, and for a menu item,
    next to it; a member of the host that a test reaches goes into the stub, as
    small as the test needs.
@@ -397,10 +400,21 @@ changes the CRDs.
   the `ok` callback through the closure that opened the dialog.
 - A details panel shows only what the host does not. For any custom resource
   the host renders `CustomResourceDetails` in the same drawer, with every
-  printer column of the CRD and the conditions, reasons and messages
-  included, and its Events section at the end. A field of a printer column
-  comes back in a panel only as more than its value, such as the scale target
-  as a row of `RelatedObjects`, with a link to the workload and its replicas.
+  printer column of the CRD but `Age`, which the extension can change, and the
+  conditions, reasons and messages included, and its Events section at the end.
+- `customResourceColumns` (`src/renderer/custom-resource-columns.tsx`) says,
+  with `Renderer.K8sApi.columnsFor` and the model class, how the host shows the
+  printer columns of each kind:
+  - A column whose value the panel shows is `hidden`: the scale target, which
+    `RelatedObjects` shows with a link and its replicas, the types of the
+    triggers and their authentications, which are in `Triggers`, and every
+    column of the two authentication kinds. The panel then has to show the value
+    whenever the object has it, also where it cannot link it, as the objects
+    that use a ClusterTriggerAuthentication.
+  - A condition is rendered as `BadgeBoolean`, as on the list pages.
+  - A column that is not named shows as the host shows it: Min and Max.
+  - A hidden column also leaves the host's own list of the kind, which
+    `customResources` keeps out of the sidebar.
 - The list pages are configurable, as the host's own lists: every column has
   an `id`, `isConfigurable` turns on the column menu of the table, which hides
   and shows columns, and the host keeps the choice per `tableId`.
@@ -411,15 +425,12 @@ changes the CRDs.
   Scaled Objects page, and one entry per kind under it, by `parentId`.
 - The panels of ScaledObject and ScaledJob share `Triggers`, the list of their
   scalers, each a badge with its type and its name over a table of its fields.
-  Its item is named Trigger Details, because the host shows the printer column
-  Triggers, the types alone, in the same drawer. The scaling decisions and
+  Its item is named Trigger Details. The scaling decisions and
   errors the controller records are the object's Events, which the host lists
   at the end of every drawer; the panels do not list them again.
 - An item of a panel never has the name of a printer column with other
   contents: the fallback settings of a ScaledObject are Fallback Replicas, next
-  to the Fallback column, which is the condition, and the panel of the
-  authentication kinds shows the settings of pod identity without its provider,
-  which is the PodIdentity column.
+  to the Fallback column, which is the condition.
 - The ScaledObject panel passes `Triggers` the current value of each trigger,
   which the table of the trigger shows first, as Current Value.
   `useTriggerValues` (`src/renderer/details/use-trigger-values.ts`) reads them
@@ -594,6 +605,11 @@ or not visibly at all.
   triggers did until 2.0.1. Fields inside an item are rows of a table, as in
   `Triggers` and the parameters of the authentication kinds;
   `triggers.test.tsx` checks the table.
+- **The names of `customResourceColumns` are those of the CRD.** The host
+  ignores a name the CRD does not have, without a log, and shows the column as
+  before; and a hidden column whose value the panel lacks is lost to the user.
+  `custom-resource-columns.test.tsx` compares the names with a list of the
+  columns, and the integration tests with the CRDs they apply.
 - **A cluster page gets the extension from its registration.** The host passes
   `params` only ("Renderer Components").
 - **An ESM `main`, and the entries in `package.json` unchanged while
@@ -934,8 +950,9 @@ fails on any error logged by either process:
 - `keda.tests.ts` opens the kind cluster with the CRDs of the six kinds and a
   test object of each, and clicks through the extension's views: each list
   page shows a row for its object; its details show the extension's panel, in
-  the API version of its kind, with no error view of the host's error boundary;
-  and each row menu lists the extension's items that apply to an object that is not paused,
+  the API version of its kind, with no error view of the host's error boundary,
+  and only the printer columns that the extension does not hide, the conditions
+  as badges; and each row menu lists the extension's items that apply to an object that is not paused,
   Pause Autoscaling for the ScaledObject and for the ScaledJob, none for the
   other four kinds. Then it writes: Pause Autoscaling, with `0` typed
   in its dialog and the dialog accepted, sets
