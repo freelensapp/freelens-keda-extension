@@ -102,19 +102,21 @@ shown.
 - Freelens 2.2.0 or a later 2.x (extension API v2). Freelens 2.1 needs version
   2.1.0 of the extension, Freelens 2.0 version 2.0.2, and Freelens 1.x a 1.x
   version, `freelens-keda-extension` 1.0.3, which is no longer maintained.
-- KEDA 2.x, which serves `keda.sh/v1alpha1` and `eventing.keda.sh/v1alpha1`.
-  The extension follows KEDA 2.21.
+- KEDA 2.x. The extension follows KEDA 2.21, and an older 2.x serves fewer of
+  the kinds: see [Supported APIs](#supported-apis). Pausing a ScaledObject
+  needs KEDA 2.7, or 2.12 to keep the current replicas without a number, and
+  pausing a ScaledJob needs KEDA 2.11.
 
 ## Supported APIs
 
-| Group              | API Version | Kind                           | Shown in                        |
-| ------------------ | ----------- | ------------------------------ | ------------------------------- |
-| `keda.sh`          | v1alpha1    | `ScaledObject`                 | Scaled Objects                  |
-| `keda.sh`          | v1alpha1    | `ScaledJob`                    | Scaled Jobs                     |
-| `keda.sh`          | v1alpha1    | `TriggerAuthentication`        | Trigger Authentications         |
-| `keda.sh`          | v1alpha1    | `ClusterTriggerAuthentication` | Cluster Trigger Authentications |
-| `eventing.keda.sh` | v1alpha1    | `CloudEventSource`             | Cloud Event Sources             |
-| `eventing.keda.sh` | v1alpha1    | `ClusterCloudEventSource`      | Cluster Cloud Event Sources     |
+| Group              | API Version | Kind                           | KEDA          | Shown in                        |
+| ------------------ | ----------- | ------------------------------ | ------------- | ------------------------------- |
+| `keda.sh`          | v1alpha1    | `ScaledObject`                 | 2.0 or later  | Scaled Objects                  |
+| `keda.sh`          | v1alpha1    | `ScaledJob`                    | 2.0 or later  | Scaled Jobs                     |
+| `keda.sh`          | v1alpha1    | `TriggerAuthentication`        | 2.0 or later  | Trigger Authentications         |
+| `keda.sh`          | v1alpha1    | `ClusterTriggerAuthentication` | 2.1 or later  | Cluster Trigger Authentications |
+| `eventing.keda.sh` | v1alpha1    | `CloudEventSource`             | 2.13 or later | Cloud Event Sources             |
+| `eventing.keda.sh` | v1alpha1    | `ClusterCloudEventSource`      | 2.16 or later | Cluster Cloud Event Sources     |
 
 When the cluster does not serve a kind, its page says so. While the extension
 is enabled, the six kinds are left out of the Custom Resources tree of the
@@ -310,11 +312,11 @@ controller reads, the same as `kubectl annotate`:
 - **Pause Autoscaling** asks first. For a ScaledObject it asks for the number
   of replicas to keep, with the current ones filled in, and sets
   `autoscaling.keda.sh/paused-replicas` to it, which scales the target to that
-  number and keeps it there; `0` scales it down to zero. Left empty, it sets
-  `autoscaling.keda.sh/paused` to `true`, which keeps the target at its current
-  replicas (KEDA 2.12 or later). For a ScaledJob, which has no replicas to
-  keep, it sets `autoscaling.keda.sh/paused` to `true`, which stops it from
-  creating Jobs.
+  number and keeps it there; `0` scales it down to zero (KEDA 2.7 or later).
+  Left empty, it sets `autoscaling.keda.sh/paused` to `true`, which keeps the
+  target at its current replicas (KEDA 2.12 or later). For a ScaledJob, which
+  has no replicas to keep, it sets `autoscaling.keda.sh/paused` to `true`,
+  which stops it from creating Jobs (KEDA 2.11 or later).
 - **Resume Autoscaling** removes both annotations, and the controller scales
   the target again. It is the only item while the object is paused.
 
