@@ -1,6 +1,7 @@
 import { Renderer } from "@freelensapp/extensions";
 import * as MobxReact from "mobx-react";
 import { ScaledObject, type ScaledObjectApi } from "../api/scaledobject/scaledobject-v1alpha1";
+import { ExceptionBadge } from "../components/exception-badge";
 import styles from "./keda-pages.module.scss";
 
 const { observer } = MobxReact;
@@ -73,7 +74,7 @@ export const ScaledObjectsPage = observer(() => {
         <Badge label={KubeObject.getStatusText(object)} className={KubeObject.getStatusClass(object)} />,
         <BadgeBoolean value={KubeObject.getReady(object)} />,
         <BadgeBoolean value={KubeObject.getActive(object)} />,
-        <BadgeBoolean value={KubeObject.getFallback(object)} />,
+        <ExceptionBadge value={KubeObject.getFallback(object)} className="warning" />,
         <KubeObjectAge object={object} key="age" />,
       ]}
     />

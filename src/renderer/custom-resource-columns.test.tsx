@@ -49,4 +49,17 @@ describe("customResourceColumns", () => {
 
     expect(container.textContent).toBe(text);
   });
+
+  it.each([
+    ["Fallback", "True", "warning"],
+    ["Fallback", "False", null],
+    ["Paused", "True", "info"],
+    ["Paused", "False", null],
+  ] as const)("renders %s %s with the class %s", (name, value, className) => {
+    const Render = customResourceColumns[0].columns[name].Render!;
+    const { container } = render(<Render object={{}} value={value} column={{ name, type: "string", jsonPath: "" }} />);
+
+    expect(container.textContent).toBe(value);
+    expect(container.firstElementChild?.getAttribute("class")).toBe(className);
+  });
 });

@@ -125,7 +125,7 @@ src/
   renderer/pages/                    # One list page per kind, the two authentication kinds in one file, the two event source kinds in another, and their CSS module
   renderer/details/                  # One panel per kind, one for both authentication kinds, one for both event source kinds, Triggers, RelatedObjects, useTriggerValues
   renderer/menus/                    # PauseMenuItem: Pause and Resume, for ScaledObject and ScaledJob
-  renderer/components/               # createAvailableVersionPage
+  renderer/components/               # createAvailableVersionPage, ExceptionBadge
   renderer/icons/                    # The SVG icon, imported with ?raw, and its component
   renderer/vars.scss                 # SCSS variables
   common/                            # Code both entries would import; empty today, its tsconfig.json stays
@@ -411,7 +411,12 @@ changes the CRDs.
     column of the two authentication kinds. The panel then has to show the value
     whenever the object has it, also where it cannot link it, as the objects
     that use a ClusterTriggerAuthentication.
-  - A condition is rendered as `BadgeBoolean`, as on the list pages.
+  - A condition is rendered as a badge, as on the list pages: Ready and Active
+    as `BadgeBoolean`, Fallback and Paused as `ExceptionBadge`
+    (`src/renderer/components/exception-badge.tsx`). `BadgeBoolean` colors
+    False red and True green, which is wrong for a condition that is False
+    while all is well: False is neutral there, and True has the color that
+    `getStatusClass` gives the state.
   - A column that is not named shows as the host shows it: Min and Max.
   - A hidden column also leaves the host's own list of the kind, which
     `customResources` keeps out of the sidebar.

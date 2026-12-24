@@ -6,6 +6,7 @@ import { ScaledJob } from "./api/scaledjob/scaledjob-v1alpha1";
 import { ScaledObject } from "./api/scaledobject/scaledobject-v1alpha1";
 import { parseConditionStatus } from "./api/status-helpers";
 import { TriggerAuthentication } from "./api/triggerauthentication/triggerauthentication-v1alpha1";
+import { ExceptionBadge } from "./components/exception-badge";
 
 const {
   Component: { BadgeBoolean },
@@ -16,7 +17,17 @@ function ConditionColumn({ value }: Common.Types.CustomResourceColumnProps) {
   return <BadgeBoolean value={parseConditionStatus(value)} />;
 }
 
+function FallbackColumn({ value }: Common.Types.CustomResourceColumnProps) {
+  return <ExceptionBadge value={parseConditionStatus(value)} className="warning" />;
+}
+
+function PausedColumn({ value }: Common.Types.CustomResourceColumnProps) {
+  return <ExceptionBadge value={parseConditionStatus(value)} className="info" />;
+}
+
 const condition = { Render: ConditionColumn };
+const fallback = { Render: FallbackColumn };
+const paused = { Render: PausedColumn };
 const hidden = { hidden: true } as const;
 
 const authenticationColumns = {
@@ -42,8 +53,8 @@ export const customResourceColumns = [
       ScaleTargetName: hidden,
       Ready: condition,
       Active: condition,
-      Fallback: condition,
-      Paused: condition,
+      Fallback: fallback,
+      Paused: paused,
       // The badges and the Authentication of `Triggers`.
       Triggers: hidden,
       Authentications: hidden,
@@ -53,7 +64,7 @@ export const customResourceColumns = [
     columns: {
       Ready: condition,
       Active: condition,
-      Paused: condition,
+      Paused: paused,
       Triggers: hidden,
       Authentications: hidden,
     },
