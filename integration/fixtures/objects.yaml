@@ -1,8 +1,8 @@
 # The namespaced test objects, one of each kind, which the session applies in
-# its namespace. No controller runs, so they have no status: the views read
-# what the API stores. The ScaledObject scales a Deployment that does not
-# exist, and its trigger takes its connection from the TriggerAuthentication,
-# which takes it from the Secret.
+# its namespace. No controller runs, so they have no status until a test writes
+# one. The ScaledObject scales a Deployment that does not exist until a test
+# creates it, and its trigger takes its connection from the
+# TriggerAuthentication, which takes it from the Secret.
 apiVersion: v1
 kind: Secret
 metadata:

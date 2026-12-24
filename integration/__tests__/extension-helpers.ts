@@ -749,6 +749,9 @@ function kubectl(...args: string[]): string {
   return runKubectl(args);
 }
 
+/** The arguments of kubectl for the namespace of a test object, none for a cluster-scoped kind. */
+const namespaceArgs = (namespaced: boolean) => (namespaced ? ["-n", testNamespace] : []);
+
 /**
  * Deletes the CRDs of the six kinds, and with them every object of theirs,
  * the cluster-scoped test objects included.
@@ -812,7 +815,7 @@ export function tearDownCluster() {
  */
 export async function waitForAnnotation(resource: string, namespaced: boolean, annotation: string): Promise<string> {
   const jsonPath = `jsonpath={.metadata.annotations.${annotation.replaceAll(".", "\\.")}}`;
-  const args = ["get", resource, testObjectName, ...(namespaced ? ["-n", testNamespace] : []), "-o", jsonPath];
+  const args = ["get", resource, testObjectName, ...namespaceArgs(namespaced), "-o", jsonPath];
   const deadline = Date.now() + viewTimeout.timeout;
 
   console.log(`wait for the annotation ${annotation} of ${resource} ${testObjectName}`);
@@ -828,6 +831,70 @@ export async function waitForAnnotation(resource: string, namespaced: boolean, a
   }
 
   throw new Error(`The ${resource} ${testObjectName} has no annotation ${annotation}`);
+}
+
+/**
+ * Waits until the test object of the resource has none of the annotations, as
+ * a patch of the extension removed them.
+ */
+export async function waitForAnnotationsRemoved(resource: string, namespaced: boolean, annotations: string[]) {
+  const args = ["get", resource, testObjectName, ...namespaceArgs(namespaced), "-o", "json"];
+  const deadline = Date.now() + viewTimeout.timeout;
+  let left = annotations;
+
+  console.log(`wait until ${resource} ${testObjectName} has no annotation ${annotations.join(", ")}`);
+
+  while (Date.now() < deadline) {
+    const present = JSON.parse(runKubectl(args, { quiet: true })).metadata.annotations ?? {};
+
+    left = annotations.filter((annotation) => annotation in present);
+
+    if (left.length === 0) {
+      return;
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+
+  throw new Error(`The ${resource} ${testObjectName} still has ${left.join(", ")}`);
+}
+
+/**
+ * Sets an annotation of the test object of the resource, as a user does with
+ * kubectl.
+ */
+export function annotateObject(resource: string, namespaced: boolean, annotation: string, value: string) {
+  kubectl("annotate", resource, testObjectName, ...namespaceArgs(namespaced), "--overwrite", `${annotation}=${value}`);
+}
+
+/**
+ * Merges the fields into the status of the test object of the resource, which
+ * the controller writes on a cluster that runs KEDA. An array, such as the
+ * conditions, is replaced as a whole.
+ */
+export function patchStatus(resource: string, namespaced: boolean, status: object) {
+  kubectl(
+    "patch",
+    resource,
+    testObjectName,
+    ...namespaceArgs(namespaced),
+    "--subresource=status",
+    "--type=merge",
+    "-p",
+    JSON.stringify({ status }),
+  );
+}
+
+/**
+ * Creates the Deployment that the ScaledObject test object scales, at zero
+ * replicas, so that it pulls no image and its state does not change.
+ */
+export function createScaleTarget() {
+  kubectl("create", "deployment", testObjectName, "-n", testNamespace, "--image=busybox", "--replicas=0");
+}
+
+export function deleteScaleTarget() {
+  kubectl("delete", "deployment", testObjectName, "-n", testNamespace, "--ignore-not-found", "--wait");
 }
 
 /**
@@ -873,6 +940,45 @@ export async function openListPage(frame: Frame, pageId: string): Promise<Locato
 }
 
 /**
+ * Waits until the row shows a badge with the text, and with the class that
+ * colors it when one is given. The row follows a change of its object in
+ * place, so nothing navigates in between.
+ */
+export async function waitForRowBadge(row: Locator, text: string, className?: string) {
+  const badge = row.locator(".TableCell").getByText(text, { exact: true });
+
+  await (className ? badge.and(row.locator(`.${className}`)) : badge).waitFor(viewTimeout);
+}
+
+/**
+ * The titles of the items in the Custom Resources group of the cluster
+ * sidebar, which is expanded for it and collapsed again: Definitions, and the
+ * API groups that have a kind which no extension presents.
+ */
+export async function customResourcesTree(frame: Frame): Promise<string[]> {
+  const id = "sidebar-item-custom-resources";
+  const items = frame.locator(`[data-parent-id-test="${id}"]`);
+  const definitions = items.getByText("Definitions", { exact: true });
+  const toggle = frame.getByTestId(`link-for-${id}`);
+  const collapsed = (await definitions.count()) === 0;
+
+  if (collapsed) {
+    await toggle.click();
+  }
+
+  await definitions.waitFor(viewTimeout);
+
+  const titles = await items.locator("> a > span").allTextContents();
+
+  if (collapsed) {
+    await toggle.click();
+  }
+
+  // The host puts zero-width spaces before the dots of a group, for line breaks.
+  return titles.map((title) => title.replaceAll("\u200b", ""));
+}
+
+/**
  * The drawer of the details, which the host renders in the cluster frame.
  */
 export function detailsDrawer(frame: Frame): Locator {
@@ -911,6 +1017,16 @@ export async function printerColumns(frame: Frame): Promise<Record<string, strin
   const values = await items.locator("> .value").allTextContents();
 
   return Object.fromEntries(names.map((name, index) => [name, values[index]]));
+}
+
+/**
+ * The value of a printer column in the open details drawer, by its title.
+ */
+export function printerColumnValue(frame: Frame, title: string): Locator {
+  return detailsDrawer(frame)
+    .locator(".CustomResourceDetails > .DrawerItem")
+    .filter({ has: frame.locator(".name").getByText(title, { exact: true }) })
+    .locator("> .value");
 }
 
 /**
