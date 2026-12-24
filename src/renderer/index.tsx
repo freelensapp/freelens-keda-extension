@@ -11,11 +11,6 @@ import { ScaledJob } from "./api/scaledjob/scaledjob-v1alpha1";
 import { ScaledObject } from "./api/scaledobject/scaledobject-v1alpha1";
 import { TriggerAuthentication } from "./api/triggerauthentication/triggerauthentication-v1alpha1";
 import { createAvailableVersionPage } from "./components/available-version";
-import {
-  withDetailsErrorBoundary,
-  withMenuItemErrorBoundary,
-  withPageErrorBoundary,
-} from "./components/error-boundary";
 import { CloudEventSourceDetails } from "./details/cloud-event-source-details";
 import { ScaledJobDetails } from "./details/scaled-job-details";
 import { ScaledObjectDetails } from "./details/scaled-object-details";
@@ -58,12 +53,8 @@ const ClusterCloudEventSourcesPageAvailable = createAvailableVersionPage("Cluste
   { kubeObjectClass: ClusterCloudEventSource, PageComponent: ClusterCloudEventSourcesPage, version: "v1alpha1" },
 ]);
 
-// Every page, details panel and menu item renders inside an error boundary, so that an error it throws stays in its
-// place: the host has none around the details drawer or a menu item, and its boundary around the cluster frame would
-// replace the whole cluster view. Each registration field is mapped through its wrapper, so an entry added to it is
-// wrapped too.
 export default class KedaRenderer extends Renderer.LensExtension {
-  clusterPages: Renderer.LensExtension["clusterPages"] = [
+  clusterPages = [
     {
       id: "scaled-objects",
       components: {
@@ -100,10 +91,10 @@ export default class KedaRenderer extends Renderer.LensExtension {
         Page: () => <ClusterCloudEventSourcesPageAvailable extension={this} />,
       },
     },
-  ].map((registration) => withPageErrorBoundary(this, registration));
+  ];
 
   // One KEDA group in the sidebar, which opens its first page, with an entry per kind under it.
-  clusterPageMenus: Renderer.LensExtension["clusterPageMenus"] = [
+  clusterPageMenus = [
     {
       id: "keda",
       title: "KEDA",
@@ -171,17 +162,17 @@ export default class KedaRenderer extends Renderer.LensExtension {
   // it, so a panel or an item written for another kind fails the type check. TriggerAuthenticationDetails takes the
   // union of the two authentication models and serves both registrations, as CloudEventSourceDetails does for the two
   // event source models, and PauseMenuItem for the two kinds that take the pause annotation.
-  kubeObjectDetailItems: Renderer.LensExtension["kubeObjectDetailItems"] = [
+  kubeObjectDetailItems = [
     Renderer.K8sApi.detailsFor(ScaledObject, { priority: 10, Details: ScaledObjectDetails }),
     Renderer.K8sApi.detailsFor(ScaledJob, { priority: 10, Details: ScaledJobDetails }),
     Renderer.K8sApi.detailsFor(TriggerAuthentication, { priority: 10, Details: TriggerAuthenticationDetails }),
     Renderer.K8sApi.detailsFor(ClusterTriggerAuthentication, { priority: 10, Details: TriggerAuthenticationDetails }),
     Renderer.K8sApi.detailsFor(CloudEventSource, { priority: 10, Details: CloudEventSourceDetails }),
     Renderer.K8sApi.detailsFor(ClusterCloudEventSource, { priority: 10, Details: CloudEventSourceDetails }),
-  ].map((registration) => withDetailsErrorBoundary(this, registration));
+  ];
 
-  kubeObjectMenuItems: Renderer.LensExtension["kubeObjectMenuItems"] = [
+  kubeObjectMenuItems = [
     Renderer.K8sApi.menuItemFor(ScaledObject, { MenuItem: PauseMenuItem }),
     Renderer.K8sApi.menuItemFor(ScaledJob, { MenuItem: PauseMenuItem }),
-  ].map((registration) => withMenuItemErrorBoundary(this, registration));
+  ];
 }

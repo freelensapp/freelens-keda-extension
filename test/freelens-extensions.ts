@@ -46,8 +46,7 @@ class LensExtensionKubeObject {
   }
 }
 
-// Host components, reduced to what the tests render. The pages reach them all
-// when their renderTableContents runs.
+// Host components, reduced to what the tests render.
 function Badge({
   label,
   className,
@@ -60,22 +59,6 @@ function Badge({
   tooltip?: React.ReactNode;
 }) {
   return React.createElement("span", { className, title: tooltip }, label, children);
-}
-
-function BadgeBoolean({ value }: { value?: boolean }) {
-  return React.createElement("span", null, value === undefined ? "-" : String(value));
-}
-
-function KubeObjectAge({ object }: { object: { metadata: { creationTimestamp?: string } } }) {
-  return React.createElement("span", null, object.metadata.creationTimestamp ?? "-");
-}
-
-function LinkToNamespace({ namespace }: { namespace?: string }) {
-  return React.createElement("span", null, namespace ?? "");
-}
-
-function WithTooltip({ children }: { children?: React.ReactNode; tooltip?: React.ReactNode }) {
-  return React.createElement("span", null, children);
 }
 
 function Icon({ material, title, interactive }: { material?: string; title?: string; interactive?: boolean }) {
@@ -106,22 +89,6 @@ function DrawerTitle({ children }: { children?: React.ReactNode }) {
   return React.createElement("h3", null, children);
 }
 
-interface KubeObjectListLayoutProps {
-  store: { items: unknown[] };
-  renderTableContents: (item: unknown) => React.ReactNode[];
-}
-
-// Only the part of the host's list layout where it calls back into the
-// extension: it calls `renderTableContents` for every item of the store from
-// its own render, a child of the page, and renders the cells.
-function KubeObjectListLayout({ store, renderTableContents }: KubeObjectListLayoutProps) {
-  return React.createElement(
-    "div",
-    null,
-    store.items.map((item, index) => React.createElement("div", { key: index }, ...renderTableContents(item))),
-  );
-}
-
 // Only the `open` static the menu items call; tests spy on it and run the
 // `ok` callback they are given.
 const ConfirmDialog = {
@@ -143,18 +110,13 @@ export const Renderer = {
   Catalog: { getActiveCluster: (): unknown => undefined },
   Component: {
     Badge,
-    BadgeBoolean,
     ConfirmDialog,
     DrawerItem,
     DrawerTitle,
     Icon,
     Input,
-    KubeObjectAge,
-    KubeObjectListLayout,
-    LinkToNamespace,
     LinkToObject,
     MenuItem,
-    WithTooltip,
   },
   K8sApi: {
     LensExtensionKubeObject,
