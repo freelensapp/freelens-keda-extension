@@ -35,25 +35,32 @@ jobs:
       TURBOREPO_CACHE: ${{ github.workspace }}/freelens/.turbo
 
     steps:
+      # First, so that a job that fails before its tests still uploads the name
+      # of its job and shows up in the report as one without results.
+      - name: Prepare the report of the tests
+        shell: bash
+        env:
+          JOB: integration tests with Freelens ${{ matrix.freelens_version }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/junit"
+          printf '%s\n' "${JOB}" > "${RUNNER_TEMP}/junit/job.txt"
+
       - name: Checkout plugin
         uses: actions/checkout@v7
 
-      # yq comes from mise so that its version has a single source (mise.toml)
-      # and the download is verified against mise.lock.
+      # yq and pnpm come from mise so that their versions have a single source
+      # (mise.toml) and the downloads are verified against mise.lock.
       - name: Set up mise
         uses: jdx/mise-action@v5
         with:
-          version: 2026.10.19 # datasource=github-releases depName=jdx/mise
-          install_args: yq
+          version: 2026.12.13 # datasource=github-releases depName=jdx/mise
+          install_args: yq pnpm
 
       - name: Setup node
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
-
-      - name: Setup pnpm
-        run: corepack enable
 
       - name: Get pnpm cache directory
         run: echo "pnpm_cache_dir=$(pnpm store path)" >> ${GITHUB_ENV}
@@ -253,13 +260,61 @@ jobs:
           path: freelens/freelens/binaries
           key: ${{ steps.binaries-cache-restore.outputs.cache-primary-key }}
 
+      # Docker Hub refuses anonymous pulls at times, with "unauthorized:
+      # incorrect username or password", and mirror.gcr.io serves the same
+      # images. The image of the node is pulled by the Docker of the runner,
+      # which falls back to Docker Hub when the mirror fails; the images of the
+      # tests are pulled by the containerd of the node, which reads its mirrors
+      # from certs.d only when config_path is set (see the next step).
+      - name: Pull Docker Hub images through mirror.gcr.io
+        shell: bash
+        run: |
+          daemon=/etc/docker/daemon.json
+          { sudo cat "$daemon" 2>/dev/null || echo '{}'; } |
+            yq -p json -o json '.["registry-mirrors"] = ["https://mirror.gcr.io"]' > "${RUNNER_TEMP}/daemon.json"
+          sudo install -m 644 "${RUNNER_TEMP}/daemon.json" "$daemon"
+          sudo systemctl restart docker
+          docker info --format '{{json .RegistryConfig.Mirrors}}'
+          # The 401 names a wrong username or password, which Docker Hub gives
+          # only to a client that sends credentials, and Docker sends those of
+          # docker.io to its mirror too. The registries the runner has
+          # credentials for are listed, never the credentials, and the pulls go
+          # out anonymously.
+          if [ -f ~/.docker/config.json ]; then
+            yq -p json -o json -I 0 '{"auths": (.auths // {} | keys), "credsStore": .credsStore, "credHelpers": (.credHelpers // {} | keys)}' ~/.docker/config.json
+          fi
+          docker logout
+          cat > "${RUNNER_TEMP}/kind.yaml" <<'EOF'
+          kind: Cluster
+          apiVersion: kind.x-k8s.io/v1alpha4
+          containerdConfigPatches:
+            - |-
+              [plugins."io.containerd.cri.v1.images".registry]
+                config_path = "/etc/containerd/certs.d"
+          EOF
+
       - name: Start KinD cluster
         uses: helm/kind-action@v1
         with:
           cluster_name: freelens
           version: v${{ env.kind_version }}
           node_image: kindest/node:v${{ env.kubernetes_version }}
+          config: ${{ runner.temp }}/kind.yaml
           wait: 5m
+
+      # containerd reads certs.d on every pull, so the node needs no restart.
+      - name: Pull the images of the tests through mirror.gcr.io
+        shell: bash
+        run: |
+          for node in $(docker ps --filter label=io.x-k8s.kind.cluster=freelens --format '{{.Names}}'); do
+            docker exec -i "$node" sh -c 'mkdir -p /etc/containerd/certs.d/docker.io && cat > /etc/containerd/certs.d/docker.io/hosts.toml' <<'EOF'
+          server = "https://registry-1.docker.io"
+
+          [host."https://mirror.gcr.io"]
+            capabilities = ["pull", "resolve"]
+          EOF
+            echo "${node}: docker.io through mirror.gcr.io"
+          done
 
       # FREELENS_INTEGRATION_TESTING_DIR gives Freelens dev a fresh profile; the
       # app accepts it only under the system's temporary directory. A dev
@@ -311,17 +366,32 @@ jobs:
       # TEST_KIND_CLUSTER_NAME, and removes them again.
       #
       # The tests are deterministic, so a failure is not retried. A failing view
-      # costs one view timeout.
+      # costs one view timeout. junit is the input of the report, see "Test
+      # Reports" in AGENTS.md.
       - name: Run integration tests
-        run: timeout 600 pnpm --color=always test:integration --reporter=verbose --reporter=github-actions --includeTaskLocation
+        run: timeout 600 pnpm --color=always test:integration --reporter=verbose --reporter=github-actions --includeTaskLocation --reporter=junit --outputFile.junit="${RUNNER_TEMP}/junit/integration-tests.xml"
         env:
           FREELENS_MAIN_LOG: ${{ runner.temp }}/freelens-dev.log
           TEST_KIND_CLUSTER_NAME: freelens
+
+      - name: Upload the report of the tests
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: junit-integration-tests-${{ matrix.freelens_version }}
+          path: ${{ runner.temp }}/junit/
+          retention-days: 7
+          # a re-run of the job replaces the report of its earlier attempt
+          overwrite: true
 
       - name: Show Freelens dev output
         if: always()
         run: cat "${{ runner.temp }}/freelens-dev.log" || true
 
+  # The one check the branch rules require of the integration tests, rather
+  # than the jobs of the matrix, whose names change with it, and the summary of
+  # the run. The comment on a pull request comes from the Test report workflow,
+  # see "Test Reports" in AGENTS.md.
   integration-tests:
     name: integration tests
 
@@ -331,8 +401,44 @@ jobs:
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 5
 
+    permissions:
+      actions: read
+      contents: read
+
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            .nvmrc
+          sparse-checkout-cone-mode: false
+
+      - name: Setup node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Download the reports of the tests
+        uses: actions/download-artifact@v8
+        with:
+          pattern: junit-*
+          path: reports
+
+      - name: Summary of the reports
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/attempts/${GITHUB_RUN_ATTEMPT}/jobs" --jq '.jobs[] | [.name, .html_url] | @tsv' > jobs.tsv
+          node .github/scripts/test-report.mjs reports jobs.tsv "Integration tests" >> "${GITHUB_STEP_SUMMARY}"
+
+      # Last, and always, so that a failed summary does not skip it.
       - name: Check the result of the matrix
+        if: always()
         run: test "${RESULT}" = success
         env:
           RESULT: ${{ needs.test-integration.result }}

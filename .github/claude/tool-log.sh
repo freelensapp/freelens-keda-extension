@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# shellcheck disable=SC2016,SC2250,SC2312
-#
 # A PreToolUse and MessageDisplay hook of the workflow agents: prints one line
 # per tool call, and the text of each message of the agent, to the log of the
 # job, in place of the full JSON output of the action, which shows every
