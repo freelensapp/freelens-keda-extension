@@ -1,14 +1,12 @@
 # @freelensapp/keda-extension
 
-<!-- markdownlint-disable MD013 -->
-
 [![Home](https://img.shields.io/badge/%F0%9F%8F%A0-freelens.app-02a7a0)](https://freelens.app)
 [![GitHub](https://img.shields.io/github/stars/freelensapp/freelens-keda-extension?style=flat&label=GitHub%20%E2%AD%90)](https://github.com/freelensapp/freelens-keda-extension)
 [![Release](https://img.shields.io/github/v/release/freelensapp/freelens-keda-extension?display_name=tag&sort=semver)](https://github.com/freelensapp/freelens-keda-extension/releases)
-[![Integration tests](https://github.com/freelensapp/freelens-keda-extension/actions/workflows/integration-tests.yaml/badge.svg?branch=main)](https://github.com/freelensapp/freelens-keda-extension/actions/workflows/integration-tests.yaml)
 [![npm](https://img.shields.io/npm/v/@freelensapp/keda-extension.svg)](https://www.npmjs.com/package/@freelensapp/keda-extension)
-
-<!-- markdownlint-enable MD013 -->
+[![Unit tests](https://github.com/freelensapp/freelens-keda-extension/actions/workflows/unit-tests.yaml/badge.svg?branch=main)](https://github.com/freelensapp/freelens-keda-extension/actions/workflows/unit-tests.yaml)
+[![Integration tests](https://github.com/freelensapp/freelens-keda-extension/actions/workflows/integration-tests.yaml/badge.svg?branch=main)](https://github.com/freelensapp/freelens-keda-extension/actions/workflows/integration-tests.yaml)
+[![Trunk Check](https://github.com/freelensapp/freelens-keda-extension/actions/workflows/trunk-check.yaml/badge.svg?branch=main)](https://github.com/freelensapp/freelens-keda-extension/actions/workflows/trunk-check.yaml)
 
 ## Overview
 
@@ -30,15 +28,35 @@ for a ScaledObject it asks for the replicas to keep.
 
 [Video Demo](https://github.com/user-attachments/assets/b3992002-192a-4908-91be-5ce3b059f5ee)
 
-![The Scaled Objects of a cluster, with their scale target, replica range, triggers and status, dark theme](assets/screenshots/scaled-objects.png)
+## Example screens
 
-![The menu of a ScaledObject, with Pause Autoscaling next to the items of Freelens, dark theme](assets/screenshots/scaled-object-menu.png)
+![The Scaled Objects of a cluster, with their scale target, replica range, triggers and status](assets/screenshots/scaled-objects.png)
 
-![The details of a ScaledObject: its triggers, one with its current value, and the workload and the HorizontalPodAutoscaler it ties together, with their replicas, dark theme](assets/screenshots/scaled-object-details.png)
+The Scaled Objects page: what each one scales, between how many replicas and on
+which triggers. Status sums up its conditions, so a paused or a failing object
+stands out.
 
-![The details of a TriggerAuthentication: each parameter with where its value comes from, and the objects that use it, dark theme](assets/screenshots/trigger-authentication-details.png)
+![The menu of a ScaledObject, with Pause Autoscaling next to the items of Freelens](assets/screenshots/scaled-object-menu.png)
 
-![The Cloud Event Sources of a cluster and the details of one: where its events go and which event types it sends, dark theme](assets/screenshots/cloud-event-sources.png)
+The menu of a ScaledObject: Pause Autoscaling asks for the replicas to keep.
+While an object is paused, the menu has Resume Autoscaling instead.
+
+![The details of a ScaledObject: its triggers, one with its current value, and the workload and the HorizontalPodAutoscaler it ties together, with their replicas](assets/screenshots/scaled-object-details.png)
+
+The details of a ScaledObject: the settings of each trigger, with the current
+value KEDA reads from an external one, and under Related Objects the workload it
+scales and its HorizontalPodAutoscaler, each with a link and its replicas.
+
+![The details of a TriggerAuthentication: each parameter with where its value comes from, and the objects that use it](assets/screenshots/trigger-authentication-details.png)
+
+The details of a TriggerAuthentication: which Secret, ConfigMap or variable each
+parameter comes from, and the objects that use it. No value of a Secret is
+shown.
+
+![The Cloud Event Sources of a cluster and the details of one: where its events go and which event types it sends](assets/screenshots/cloud-event-sources.png)
+
+The details of a CloudEventSource: where KEDA sends its events, the cluster name
+they carry and the types it sends.
 
 ## Authors
 
@@ -82,6 +100,10 @@ objects it refers to in its namespace, which needs `list` on their kinds: the
 scale target, the HorizontalPodAutoscaler, the TriggerAuthentications and the
 Secrets, ConfigMaps and ServiceAccounts they read, and the Jobs of a ScaledJob.
 An object of a kind the user may not list keeps its row, with no state.
+
+Pause Autoscaling of a ScaledObject reads its current replicas from the
+HorizontalPodAutoscaler, which needs `get` on `horizontalpodautoscalers` in its
+namespace. Without it, the replicas in the dialog start empty.
 
 The details of a ScaledObject read the current value of its triggers from the
 external metrics API, which needs `get` on `external.metrics.k8s.io` in its
@@ -149,32 +171,32 @@ kubectl apply -f examples/keda/clustercloudeventsource.yaml
 | `cloudeventsource.yaml`             | `example-events`, which sends the `ready` and `failed` events of ScaledObjects to an HTTP endpoint where no receiver listens                                 |
 | `clustercloudeventsource.yaml`      | `example-cluster-events`, the cluster-scoped kind, which sends every event there but one excluded type                                                       |
 
-The two event sources are the exception to "without any outside system": the
-controller of KEDA 2.21 sends every active one the events of the objects of
-every namespace, whatever the namespace of a CloudEventSource, so apply them
-only on a cluster where that is fine. With no receiver at their address, the
-controller marks them as not active after the first send that fails.
+But for metrics-server, which the CPU example reads, the examples need no
+outside system. The cron scaler takes no credentials: the authentications of the
+cron triggers are there for the links between the objects.
 
-The cron scaler takes no credentials: the authentication refs of the cron
-triggers are there for the links between the objects, and resolve without any
-outside system.
+The two event sources reach further than their own objects: the controller of
+KEDA 2.21 sends every active one the events of the objects of every namespace,
+whatever the namespace of a CloudEventSource, so apply them only on a cluster
+where that is fine. With no receiver at their address, the controller marks them
+as not active after the first send that fails.
 
 Open the cluster in Freelens. The KEDA pages list the objects; the details of a
 ScaledObject or a ScaledJob show its triggers, and Freelens lists its events
-below them as the controller reconciles it. The details of `example-auth` link to its
-Secret and to `example-job`. Then open the menu of a ScaledObject and choose
-**Pause Autoscaling**: it asks for the replicas to keep, and the Status column
-turns to `Paused` once the controller applies the annotation, and **Resume Autoscaling** brings
-the autoscaling back.
+below them as the controller reconciles it. The details of `example-auth` link
+to its Secret and to `example-job`. Then open the menu of a ScaledObject and
+choose **Pause Autoscaling**: it asks for the replicas to keep, and the Status
+column turns to `Paused` once the controller applies the annotation.
+**Resume Autoscaling** brings the autoscaling back.
 
 ## Features
 
 ### Lists
 
 - **Scaled Objects** (`so`): Name, Namespace, Scale Target, Min, Max, Triggers,
-  Status, Ready, Active, Fallback and Age, the columns of `kubectl get so`. The
-  scale target reads `kind/name`, such as `Deployment/example-app`, before and
-  after the controller has resolved it.
+  Status, Ready, Active, Fallback and Age, after `kubectl get so`. The scale
+  target reads `kind/name`, such as `Deployment/example-app`, before and after
+  the controller has resolved it.
 - **Scaled Jobs** (`sj`): Name, Namespace, Min, Max, Triggers, Status, Ready,
   Active and Age, from `kubectl get sj`.
 - **Trigger Authentications** (`ta`): Name, Namespace, Pod Identity, Secret,
@@ -187,10 +209,10 @@ the autoscaling back.
   Azure Event Grid topic the events go to.
 - **Cluster Cloud Event Sources**: the same without Namespace.
 
-Status sums up the conditions of a ScaledObject or a ScaledJob in one badge,
-with the reason of the controller (`ScaledObjectReady`,
-`ScaledObjectCheckFailed`, `Paused`, `Fallback`, `Active` and so on). Every list
-has a column menu, which hides and shows columns and keeps the choice per list.
+Status sums up the conditions of a ScaledObject or a ScaledJob in one badge:
+`Paused`, `Fallback`, `Active` or `Ready`, or, when the object is not ready, the
+reason of the controller, such as `ScaledObjectCheckFailed`. Every list has a
+column menu, which hides and shows columns and keeps the choice per list.
 So that a list fits a narrow window, some columns start hidden: Ready, Active
 and Fallback, which Status sums up, and the objects that use an
 authentication, which `kubectl get` shows with `-o wide` only.
@@ -200,12 +222,15 @@ authentication, which `kubectl get` shows with `-o wide` only.
 Each kind has a details panel in the drawer, next to what Freelens shows for
 any custom resource: the printer columns of its CRD, its conditions and its
 events. A printer column whose value the panel shows is left out, and the
-status of a condition, such as Ready or Active, is a badge.
+status of a condition is a badge: green or red for Ready and Active, and for
+Fallback and Paused, which are False while all is well, a color only when they
+are True.
 
-- **ScaledObject**: the polling interval, the cooldown period, the idle replica count, the initial cooldown period, the
-  `advanced` options (restore to original, scaling modifiers), the fallback replicas and
-  the health of each metric it counts, the external metric names, the original
-  replica count and the last active time.
+- **ScaledObject**: the polling interval, the cooldown period, the idle replica
+  count, the initial cooldown period, the `advanced` options (restore to
+  original, scaling modifiers), the fallback replicas and the health of each
+  metric it counts, the external metric names, the original replica count and
+  the last active time.
 - **ScaledJob**: the containers and the limits of the Jobs it creates, the
   polling interval, the history limits, the rollout and scaling strategies, the
   external metric names and the last active time.
@@ -214,24 +239,24 @@ status of a condition, such as Ready or Active, is a badge.
   with its ready and desired replicas, and the HorizontalPodAutoscaler the
   controller created for it with its current and desired replicas; for a
   ScaledJob, its Jobs, counted by state, and the newest ten. Then each trigger
-  that has one with its TriggerAuthentication or ClusterTriggerAuthentication, and under it
-  where each of its parameters comes from: a key of a Secret or a ConfigMap, a
-  variable of the workload, a path in a vault. A red mark shows what is
-  missing: a scale target, an authentication, a Secret or a ConfigMap that
-  does not exist, a key that is not in it, a variable the container does not
-  define, a Job that failed. The HorizontalPodAutoscaler of a paused object is
-  not marked: the controller removes it. The table is read when the details
+  that has one with its TriggerAuthentication or ClusterTriggerAuthentication,
+  and under it where each of its parameters comes from: a key of a Secret or a
+  ConfigMap, a variable of the workload, a path in a vault. A red mark shows
+  what is missing: a scale target, an authentication, a Secret or a ConfigMap
+  that does not exist, a key that is not in it, a variable the container does
+  not define, a Job that failed. The HorizontalPodAutoscaler of a paused object
+  is not marked: the controller removes it. The table is read when the details
   open and again when the object changes.
-- **Trigger Details**, for both: one section per scaler, with its type and its name
-  over a table of its metric type, its metadata and a link to its
+- **Trigger Details**, for both: one section per scaler, with its type and its
+  name over a table of its metric type, its metadata and a link to its
   TriggerAuthentication or ClusterTriggerAuthentication. For a ScaledObject, the
   table starts with the **Current Value** of the trigger, the value KEDA reads
   from the scaler, as a plain number, next to the target its metadata sets
-  (`threshold`, `value` and so on). It comes from the external metrics API that KEDA serves in every
-  installation, with no Prometheus or other system, and is read again at the
-  polling interval of the object while the details stay open. The cpu and
-  memory triggers are resource metrics, and the triggers of a ScaledJob are
-  not served there, so they have none.
+  (`threshold`, `value` and so on). It comes from the external metrics API that
+  KEDA serves in every installation, with no Prometheus or other system, and is
+  read again at the polling interval of the object while the details stay open.
+  The cpu and memory triggers are resource metrics, and the triggers of a
+  ScaledJob are not served there, so they have none.
 - **TriggerAuthentication** and **ClusterTriggerAuthentication**: every
   parameter the scalers get, with where its value comes from (a Secret, a
   ConfigMap, an environment variable, HashiCorp Vault, Azure Key Vault, GCP
@@ -268,8 +293,9 @@ controller reads, the same as `kubectl annotate`:
 - **No forms.** The extension creates no object and edits no field besides the
   pause annotations; the editor of Freelens, or `kubectl`, does the rest.
 - **Names only for a ClusterTriggerAuthentication.** Its Secrets and ConfigMaps
-  are in the namespace of the KEDA operator, which the object does not say, so
-  its panel shows their names without a link.
+  are in the namespace of the KEDA operator, and the objects that use it in any
+  namespace. The object says neither, so its panel shows their names without a
+  link.
 
 ## Build from the source
 
