@@ -1,4 +1,4 @@
-import { Renderer } from "@freelensapp/extensions";
+import { Common, Renderer } from "@freelensapp/extensions";
 import { ScaledObject } from "./scaledobject/scaledobject-v1alpha1";
 
 // The current value of the triggers of a ScaledObject, from the external
@@ -24,14 +24,18 @@ export function getTriggerIndex(metricName: string): number | undefined {
 }
 
 /**
- * A quantity of the API as a plain number: `1500m` is 1.5.
+ * A quantity of the API as a plain number, to compare with the target in the
+ * metadata of the trigger: the API writes 1.5 as `1500m` and 5000 as `5k`. A
+ * text that is not a quantity with a decimal suffix is shown as it is written.
  */
 export function formatQuantity(quantity: string): string {
-  // shortcut: only the milli suffix is converted, the one the metrics server writes for a fraction; a quantity with
-  // another suffix is shown as the API writes it. Upgrade to a full parser if a scaler reports one.
-  const milli = /^(-?\d+)m$/.exec(quantity)?.[1];
+  // Already plain, and exact: a number below would round one of more than 15 digits.
+  if (/^-?\d+$/.test(quantity)) return quantity;
 
-  return milli === undefined ? quantity : String(Number(milli) / 1000);
+  const value = Common.Util.cpuUnitsToNumber(quantity);
+
+  // The host multiplies floats, which makes 0.013000000000000001 of `13m`: 15 digits are the ones a number keeps.
+  return value === undefined || Number.isNaN(value) ? quantity : String(Number(value.toPrecision(15)));
 }
 
 /**

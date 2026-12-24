@@ -16,9 +16,9 @@ const seconds = (value: number | undefined) => (value === undefined ? "-" : `${v
 
 /**
  * The details of a ScaledJob that the host does not show already: the host
- * shows the printer columns of the CRD (min and max, the Ready, Active and
- * Paused conditions, the trigger and authentication types) and the
- * conditions themselves, and its events.
+ * shows the printer columns of the CRD that `customResourceColumns` leaves (min
+ * and max, and the Ready, Active and Paused conditions) and the conditions
+ * themselves, and its events.
  */
 export const ScaledJobDetails = observer(({ object }: ScaledJobDetailsProps) => {
   const { spec } = object;

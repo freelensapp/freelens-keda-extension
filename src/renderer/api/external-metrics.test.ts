@@ -59,6 +59,7 @@ describe("formatQuantity", () => {
   it("leaves a whole number as it is", () => {
     expect(formatQuantity("0")).toBe("0");
     expect(formatQuantity("42")).toBe("42");
+    expect(formatQuantity("1234567890123456789")).toBe("1234567890123456789");
   });
 
   it("turns thousandths into a decimal number", () => {
@@ -67,8 +68,25 @@ describe("formatQuantity", () => {
     expect(formatQuantity("-500m")).toBe("-0.5");
   });
 
-  it("leaves a quantity with another suffix as the API writes it", () => {
-    expect(formatQuantity("2k")).toBe("2k");
+  it("shows no rounding error of a float", () => {
+    for (let milli = 1; milli <= 10_000; milli++) {
+      expect(formatQuantity(`${milli}m`)).toBe(String(milli / 1000));
+    }
+  });
+
+  it("turns thousands and more, which the API writes with a suffix, into a plain number", () => {
+    expect(formatQuantity("5k")).toBe("5000");
+    expect(formatQuantity("-2M")).toBe("-2000000");
+    expect(formatQuantity("3G")).toBe("3000000000");
+    expect(formatQuantity("1T")).toBe("1000000000000");
+    expect(formatQuantity("1P")).toBe("1000000000000000");
+    expect(formatQuantity("12e3")).toBe("12000");
+  });
+
+  it("leaves what is not a quantity with a decimal suffix as it is written", () => {
+    expect(formatQuantity("2Ki")).toBe("2Ki");
+    expect(formatQuantity("")).toBe("");
+    expect(formatQuantity("n/a")).toBe("n/a");
   });
 });
 

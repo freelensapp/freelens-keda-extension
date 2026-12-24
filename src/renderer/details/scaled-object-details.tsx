@@ -17,12 +17,12 @@ const seconds = (value: number | undefined) => (value === undefined ? "-" : `${v
 
 /**
  * The details of a ScaledObject that the host does not show already: the host
- * shows the printer columns of the CRD (the kind and name of the scale target,
- * min and max, the Ready, Active, Fallback and Paused conditions, the trigger
- * and authentication types) and the conditions themselves, with their reasons
- * and messages, and its events. The Fallback column is the condition, so the
- * settings of the fallback have a name of their own. The scale target and the
- * HorizontalPodAutoscaler are rows of `RelatedObjects`, with their state.
+ * shows the printer columns of the CRD that `customResourceColumns` leaves (min
+ * and max, and the Ready, Active, Fallback and Paused conditions) and the
+ * conditions themselves, with their reasons and messages, and its events. The
+ * Fallback column is the condition, so the settings of the fallback have a name
+ * of their own. The scale target and the HorizontalPodAutoscaler are rows of
+ * `RelatedObjects`, with their state.
  */
 export const ScaledObjectDetails = observer(({ object }: ScaledObjectDetailsProps) => {
   const { spec, status } = object;

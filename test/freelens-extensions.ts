@@ -61,6 +61,11 @@ function Badge({
   return React.createElement("span", { className, title: tooltip }, label, children);
 }
 
+// The texts of the host's.
+function BadgeBoolean({ value }: { value?: boolean }) {
+  return React.createElement("span", null, value === undefined ? "-" : value ? "True" : "False");
+}
+
 function Icon({ material, title, interactive }: { material?: string; title?: string; interactive?: boolean }) {
   return React.createElement("span", { title, "data-interactive": interactive }, material ?? "");
 }
@@ -110,6 +115,7 @@ export const Renderer = {
   Catalog: { getActiveCluster: (): unknown => undefined },
   Component: {
     Badge,
+    BadgeBoolean,
     ConfirmDialog,
     DrawerItem,
     DrawerTitle,
@@ -120,6 +126,11 @@ export const Renderer = {
   },
   K8sApi: {
     LensExtensionKubeObject,
+    // As the host's, for a model class: the kind and the versions come from it.
+    columnsFor: (
+      { kind, crd }: { kind: string; crd: { apiVersions: string[] } },
+      { columns }: { columns: Record<string, unknown> },
+    ) => ({ kind, apiVersions: crd.apiVersions, columns }),
     KubeApi: class KubeApi {},
     KubeObjectStore: class KubeObjectStore {},
     // Serves nothing; a test that needs a response spies on `get` of the prototype. `forCluster` gives the same
@@ -140,7 +151,29 @@ export const Renderer = {
   },
 };
 
+// The host's own, `packages/utility-features/utilities/src/convertCpu.ts` of Freelens v2.2.0: its suffixes, its floats
+// and `undefined` for a text it cannot read are what the callers depend on.
+const cpuUnits: Record<string, number> = {
+  n: 1000 ** -3,
+  u: 1000 ** -2,
+  m: 1000 ** -1,
+  "": 1,
+  k: 1000,
+  M: 1000 ** 2,
+  G: 1000 ** 3,
+  T: 1000 ** 4,
+  P: 1000 ** 5,
+  E: 1000 ** 6,
+};
+
+function cpuUnitsToNumber(value: string): number | undefined {
+  const [, digits, , unit] = /^([+-]?[0-9.]+(e[-+]?[0-9]+)?)([EinumkKMGTP]*)$/.exec(value) ?? [];
+
+  return unit !== undefined && unit in cpuUnits ? Number.parseFloat(digits) * cpuUnits[unit] : undefined;
+}
+
 export const Common = {
+  Util: { cpuUnitsToNumber },
   logger: {
     debug: vi.fn(),
     info: vi.fn(),

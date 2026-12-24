@@ -20,7 +20,11 @@ export function getCondition(conditions: KedaCondition[] | undefined, type: Cond
  * Paused while the object is not paused.
  */
 export function getConditionStatus(conditions: KedaCondition[] | undefined, type: ConditionType): boolean | undefined {
-  const status = getCondition(conditions, type)?.status;
+  return parseConditionStatus(getCondition(conditions, type)?.status);
+}
+
+/** The status of a condition as the API writes it, `True`, `False` or `Unknown`, for `getConditionStatus`. */
+export function parseConditionStatus(status: unknown): boolean | undefined {
   if (status === "True") return true;
   if (status === "False") return false;
   return undefined;
