@@ -124,7 +124,7 @@ src/
   renderer/pages/                    # One list page per kind, the two authentication kinds in one file, the two event source kinds in another, and their CSS module
   renderer/details/                  # One panel per kind, one for both authentication kinds, one for both event source kinds, Triggers, RelatedObjects, useTriggerValues
   renderer/menus/                    # PauseMenuItem: Pause and Resume, for ScaledObject and ScaledJob
-  renderer/components/               # createAvailableVersionPage, ErrorBoundary and its wrappers, ErrorPage
+  renderer/components/               # createAvailableVersionPage
   renderer/icons/                    # The SVG icon, imported with ?raw, and its component
   renderer/vars.scss                 # SCSS variables
   common/                            # Code both entries would import; empty today, its tsconfig.json stays
@@ -346,27 +346,23 @@ changes the CRDs.
 
 - Pages and details panels are `observer` components from `mobx-react`, which
   the build maps to the host's copy.
-- Every page, details panel and menu item renders inside an `ErrorBoundary`
-  from `src/renderer/components/error-boundary.tsx`, a class component of the
-  host's React. It logs what its children throw with `extension.name` and the
-  component stack, and renders `ErrorPage` in place of a page or a details
-  panel, and nothing in place of a menu item. A details panel or menu item
-  renders again when the host passes a new `object`, the boundary's reset key.
-  - The boundary is applied where the registrations are made: `clusterPages`,
-    `kubeObjectDetailItems` and `kubeObjectMenuItems` are mapped through
-    `withPageErrorBoundary`, `withDetailsErrorBoundary` and
-    `withMenuItemErrorBoundary`, each taking `this` and a registration, so an
-    entry added to a field is wrapped too. Each field is annotated with its type
-    from `Renderer.LensExtension`, because the mapping refers to `this`, and
-    its type would otherwise depend on itself.
-  - The wrappers take the registration that `Renderer.K8sApi.detailsFor` and
-    `menuItemFor` built, so the helpers check each component against its model
-    first, with no cast.
-  - A `try`/`catch` around the call of a component is not enough: a child
-    throws when React renders it, and a callback such as `renderTableContents`
-    of `KubeObjectListLayout` throws from the host's render. Such an error goes
-    up to the host's boundary, which replaces the main area for a page and the
-    whole cluster frame for a details panel or a menu item.
+- The host renders every component the extension registers inside an error
+  boundary of its own, from Freelens 2.2 on (contract C6 of `api.md`), so the
+  extension wraps none and has no boundary of its own. An error a component
+  throws while React renders it, in a lifecycle method or in an effect,
+  replaces that component alone: the host's error view takes the place of a
+  page or a details panel, and nothing that of a menu item or a sidebar icon.
+  The host logs the error with the extension's name, the field and the
+  component stack. A details panel or a menu item that failed renders again
+  when the host passes a new `object`, a page when the host mounts it again.
+  - The boundary also catches what a callback such as `renderTableContents` of
+    `KubeObjectListLayout` throws, as the host calls it while it renders a
+    component inside the extension's page.
+  - An error in an event handler or in asynchronous code, such as a failed
+    patch of `PauseMenuItem` or a read of `getRelatedObjects`, does not reach a
+    boundary and stays the extension's to handle.
+  - On a release before 2.2 the same error replaces the whole cluster frame for
+    a details panel or a menu item, so `engines.freelens` does not admit one.
 - The `kubeObjectDetailItems` and `kubeObjectMenuItems` registrations are made
   by `Renderer.K8sApi.detailsFor(ScaledObject, { priority: 10, Details })` and
   `Renderer.K8sApi.menuItemFor(ScaledObject, { MenuItem })`, not written out
@@ -568,9 +564,9 @@ or not visibly at all.
   observable, and a `@computed` getter or a `KubeObjectListLayout` callback
   that reads them throws
   `[mobx-react] Cannot read "X.props" in a reactive context` when the page
-  renders, and the host shows its "App crash" page. The pages and panels here
-  are function components; keep it that way, or read the props in `render()`
-  and hand them to the callbacks.
+  renders, and the host shows its error view in place of the page. The pages
+  and panels here are function components; keep it that way, or read the props
+  in `render()` and hand them to the callbacks.
 - **A memo over a store's items is keyed on something that changes with
   them.** The host keeps one observable array per store and updates it in
   place, so `store.items` stays the same array while the objects change. An
@@ -598,8 +594,6 @@ or not visibly at all.
   triggers did until 2.0.1. Fields inside an item are rows of a table, as in
   `Triggers` and the parameters of the authentication kinds;
   `triggers.test.tsx` checks the table.
-- **Every page, details panel and menu item inside an error boundary**
-  ("Renderer Components").
 - **A cluster page gets the extension from its registration.** The host passes
   `params` only ("Renderer Components").
 - **An ESM `main`, and the entries in `package.json` unchanged while
@@ -940,8 +934,8 @@ fails on any error logged by either process:
 - `keda.tests.ts` opens the kind cluster with the CRDs of the six kinds and a
   test object of each, and clicks through the extension's views: each list
   page shows a row for its object; its details show the extension's panel, in
-  the API version of its kind, with no error page of the error boundary; and each row
-  menu lists the extension's items that apply to an object that is not paused,
+  the API version of its kind, with no error view of the host's error boundary;
+  and each row menu lists the extension's items that apply to an object that is not paused,
   Pause Autoscaling for the ScaledObject and for the ScaledJob, none for the
   other four kinds. Then it writes: Pause Autoscaling, with `0` typed
   in its dialog and the dialog accepted, sets

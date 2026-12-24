@@ -843,15 +843,14 @@ async function closeDetails(frame: Frame) {
 }
 
 /**
- * Throws when the extension's error boundary rendered its error page inside
- * the locator.
+ * Throws when the host's error boundary rendered its error view inside the
+ * locator, in place of a page or a panel that threw.
  */
-async function expectNoErrorPage(locator: Locator, where: string) {
-  // The class of `ErrorPage`, as CSS modules name it in the bundle.
-  const errorPages = await locator.locator('[class*="_errorPage_"]').count();
+async function expectNoErrorView(locator: Locator, where: string) {
+  const errorViews = await locator.locator(".ErrorBoundary").count();
 
-  if (errorPages > 0) {
-    throw new Error(`${where} shows ${errorPages} error page(s) of the extension`);
+  if (errorViews > 0) {
+    throw new Error(`${where} shows ${errorViews} error view(s) in place of a component`);
   }
 }
 
@@ -868,7 +867,7 @@ export async function openListPage(frame: Frame, pageId: string): Promise<Locato
     .filter({ has: frame.locator(".TableCell").getByText(testObjectName, { exact: true }) });
 
   await row.waitFor(viewTimeout);
-  await expectNoErrorPage(frame.locator("main"), "The list page");
+  await expectNoErrorView(frame.locator("main"), "The list page");
 
   return row;
 }
@@ -882,13 +881,13 @@ export function detailsDrawer(frame: Frame): Locator {
 
 /**
  * Waits for an item of the open details drawer, after checking that the
- * extension's error boundary rendered no error page in it.
+ * host's error boundary rendered no error view in it.
  */
 export async function waitForDetailsItem(frame: Frame, itemName: string) {
   const details = detailsDrawer(frame);
 
   await details.locator(".DrawerItem .name").getByText(itemName, { exact: true }).first().waitFor(viewTimeout);
-  await expectNoErrorPage(details, "The details drawer");
+  await expectNoErrorView(details, "The details drawer");
 }
 
 /**
