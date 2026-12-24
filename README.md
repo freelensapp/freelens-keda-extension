@@ -30,33 +30,65 @@ for a ScaledObject it asks for the replicas to keep.
 
 ## Example screens
 
-![The Scaled Objects of a cluster, with their scale target, replica range, triggers and status](assets/screenshots/scaled-objects.png)
+<!-- biome-ignore format: GitHub drops a srcset that is broken over lines -->
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="https://raw.githubusercontent.com/freelensapp/freelens-keda-extension/main/assets/screenshots/scaled-objects-dark.png"
+  >
+  <source
+    media="(prefers-color-scheme: light)"
+    srcset="https://raw.githubusercontent.com/freelensapp/freelens-keda-extension/main/assets/screenshots/scaled-objects.png"
+  >
+  <img
+    alt="The Scaled Objects of a cluster, with their scale target, replica range, triggers and status"
+    src="assets/screenshots/scaled-objects.png"
+  >
+</picture>
 
 The Scaled Objects page: what each one scales, between how many replicas and on
 which triggers. Status sums up its conditions, so a paused or a failing object
 stands out.
 
-![The menu of a ScaledObject, with Pause Autoscaling next to the items of Freelens](assets/screenshots/scaled-object-menu.png)
-
-The menu of a ScaledObject: Pause Autoscaling asks for the replicas to keep.
-While an object is paused, the menu has Resume Autoscaling instead.
-
-![The details of a ScaledObject: its triggers, one with its current value, and the workload and the HorizontalPodAutoscaler it ties together, with their replicas](assets/screenshots/scaled-object-details.png)
+<!-- biome-ignore format: GitHub drops a srcset that is broken over lines -->
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="https://raw.githubusercontent.com/freelensapp/freelens-keda-extension/main/assets/screenshots/scaled-object-details-dark.png"
+  >
+  <source
+    media="(prefers-color-scheme: light)"
+    srcset="https://raw.githubusercontent.com/freelensapp/freelens-keda-extension/main/assets/screenshots/scaled-object-details.png"
+  >
+  <img
+    alt="The details of a ScaledObject: its triggers, one with its current value, and the workload and the HorizontalPodAutoscaler it ties together, with their replicas"
+    src="assets/screenshots/scaled-object-details.png"
+  >
+</picture>
 
 The details of a ScaledObject: the settings of each trigger, with the current
 value KEDA reads from an external one, and under Related Objects the workload it
 scales and its HorizontalPodAutoscaler, each with a link and its replicas.
 
-![The details of a TriggerAuthentication: each parameter with where its value comes from, and the objects that use it](assets/screenshots/trigger-authentication-details.png)
+<!-- biome-ignore format: GitHub drops a srcset that is broken over lines -->
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="https://raw.githubusercontent.com/freelensapp/freelens-keda-extension/main/assets/screenshots/trigger-authentication-details-dark.png"
+  >
+  <source
+    media="(prefers-color-scheme: light)"
+    srcset="https://raw.githubusercontent.com/freelensapp/freelens-keda-extension/main/assets/screenshots/trigger-authentication-details.png"
+  >
+  <img
+    alt="The details of a TriggerAuthentication: each parameter with where its value comes from, and the objects that use it"
+    src="assets/screenshots/trigger-authentication-details.png"
+  >
+</picture>
 
 The details of a TriggerAuthentication: which Secret, ConfigMap or variable each
 parameter comes from, and the objects that use it. No value of a Secret is
 shown.
-
-![The Cloud Event Sources of a cluster and the details of one: where its events go and which event types it sends](assets/screenshots/cloud-event-sources.png)
-
-The details of a CloudEventSource: where KEDA sends its events, the cluster name
-they carry and the types it sends.
 
 ## Authors
 
