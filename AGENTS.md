@@ -966,15 +966,24 @@ fails on any error logged by either process:
   in its dialog and the dialog accepted, sets
   `autoscaling.keda.sh/paused-replicas` to `0` on the ScaledObject, and, once
   its confirmation is accepted, `autoscaling.keda.sh/paused` to `true` on the
-  ScaledJob, both read back with kubectl. Last, the trigger of the ScaledObject shows its
+  ScaledJob, both read back with kubectl. After each, the menu of the object
+  offers Resume Autoscaling in place of Pause Autoscaling, which removes the
+  annotations, both of them on the ScaledObject. The trigger of the ScaledObject shows its
   fields in a table and links to the details of its TriggerAuthentication, and
   the Related Objects of the ScaledObject mark its Deployment, which does not
   exist, and link the Secret of its authentication.
-  Each view opens its page itself;
-  the two writes come after the menu checks, which expect the objects not
-  paused. They do not check the columns, every field, Resume Autoscaling or the
-  Custom Resources tree. They keep an in-place installation of this checkout
-  that is enabled, and install it otherwise.
+  Then the views follow changes in place, with no navigation in between: the
+  Related Objects of the ScaledObject as its Deployment is created and deleted;
+  the Status column of the ScaledObject and the ScaledJob, with the color of
+  its badge; the conditions in the details of the ScaledObject; the Active
+  condition of the two event source kinds; and the Used By of the two
+  authentication kinds, linked for the namespaced one only. Last, the Custom
+  Resources group of the sidebar lists neither `keda.sh` nor
+  `eventing.keda.sh`. Each view opens its page itself; the writes come after
+  the checks of the details and the menus, which expect objects with no status
+  that are not paused. They do not check the other columns, every field, or the
+  current value of a trigger. They keep an in-place installation of this
+  checkout that is enabled, and install it otherwise.
 
 The tests are deterministic, so nothing retries them: the config sets no
 `retry`, and the workflow runs the step once, under `timeout 600`. A retry
@@ -1036,7 +1045,14 @@ or `v2.21.0`, the release the types follow ("Types"), from the sources of the
 release (`config/crd/bases/` of kedacore/keda at its tag). It applies them
 server-side, because the CRDs of ScaledObject and ScaledJob are larger than the
 annotation of a client-side apply, and runs no controller: the views read the
-API, and the test objects need no reconciliation, so they have no status.
+API, and the test objects need no reconciliation. They have no status until a
+test writes one with `patchStatus`, a merge patch of the status subresource,
+in the controller's place. Such a status leaves out `externalMetricNames` and
+`hpaName`: for the first the panel asks the external metrics API, which nothing
+serves here, and for the second the Pause dialog gets an HPA that does not
+exist; each request fails with a 404, which the session counts as an error. The
+Related Objects are read again only when the ScaledObject changes, so a test
+that creates or deletes one of them patches the status too.
 Vitest runs the files one at a time (`fileParallelism: false`), in no set
 order, and none depends on another having run: the session disconnects the
 kind cluster, removes the leftovers of an earlier run (the namespace
