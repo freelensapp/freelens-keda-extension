@@ -151,7 +151,29 @@ export const Renderer = {
   },
 };
 
+// The host's own, `packages/utility-features/utilities/src/convertCpu.ts` of Freelens v2.2.0: its suffixes, its floats
+// and `undefined` for a text it cannot read are what the callers depend on.
+const cpuUnits: Record<string, number> = {
+  n: 1000 ** -3,
+  u: 1000 ** -2,
+  m: 1000 ** -1,
+  "": 1,
+  k: 1000,
+  M: 1000 ** 2,
+  G: 1000 ** 3,
+  T: 1000 ** 4,
+  P: 1000 ** 5,
+  E: 1000 ** 6,
+};
+
+function cpuUnitsToNumber(value: string): number | undefined {
+  const [, digits, , unit] = /^([+-]?[0-9.]+(e[-+]?[0-9]+)?)([EinumkKMGTP]*)$/.exec(value) ?? [];
+
+  return unit !== undefined && unit in cpuUnits ? Number.parseFloat(digits) * cpuUnits[unit] : undefined;
+}
+
 export const Common = {
+  Util: { cpuUnitsToNumber },
   logger: {
     debug: vi.fn(),
     info: vi.fn(),

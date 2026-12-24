@@ -226,8 +226,8 @@ status of a condition, such as Ready or Active, is a badge.
   over a table of its metric type, its metadata and a link to its
   TriggerAuthentication or ClusterTriggerAuthentication. For a ScaledObject, the
   table starts with the **Current Value** of the trigger, the value KEDA reads
-  from the scaler, next to the target its metadata sets (`threshold`, `value`
-  and so on). It comes from the external metrics API that KEDA serves in every
+  from the scaler, as a plain number, next to the target its metadata sets
+  (`threshold`, `value` and so on). It comes from the external metrics API that KEDA serves in every
   installation, with no Prometheus or other system, and is read again at the
   polling interval of the object while the details stay open. The cpu and
   memory triggers are resource metrics, and the triggers of a ScaledJob are

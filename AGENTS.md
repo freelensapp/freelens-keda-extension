@@ -443,7 +443,10 @@ changes the CRDs.
   `scaledobject.keda.sh/name=<name>`; the name of a metric starts with
   `s<index>-`, the index of its trigger in `spec.triggers`. A metric that
   cannot be read is left out, so a user who may not read the API sees the
-  triggers without a value. An object with no status makes no request, which
+  triggers without a value. The API writes a value as a quantity, 1.5 as
+  `1500m` and 5000 as `5k`, and `formatQuantity` turns it into a plain number
+  with `Common.Util.cpuUnitsToNumber`, which multiplies floats, so the result is
+  rounded to 15 digits. An object with no status makes no request, which
   keeps the integration tests, with no controller, free of failed requests.
   The path is outside any `KubeApi`, so the requests go through the host's
   client for a cluster, `Renderer.K8sApi.KubeJsonApi.forCluster(clusterId)`,
